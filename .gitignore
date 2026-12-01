@@ -1,0 +1,11 @@
+private-backups/
+Pic/
+thumb1.jpg
+build/
+.gradle/
+.idea/
+local.properties
+app/build/
+*.jks
+__pycache__/
+XZMusic/

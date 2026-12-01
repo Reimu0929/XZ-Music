@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '9.2.0' }
+android {
+    namespace 'jp.xz.music'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'jp.xz.music'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+}
