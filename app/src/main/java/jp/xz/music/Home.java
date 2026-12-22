@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
@@ -770,8 +771,24 @@ public class Home extends Activity {
         }
         LinearLayout body=box(false); pad(body,22,8); stretch(root,body,false);
         if(queuePanel!=null) stretch(body,queuePanel,false);
-        else playerArtwork(body,s);
-        playerControls(body);
+        else if(getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE) {
+            LinearLayout horizontal=box(true);
+            stretch(body,horizontal,false);
+            LinearLayout left=box(false);
+            left.setGravity(Gravity.CENTER);
+            LinearLayout right=box(false);
+            right.setGravity(Gravity.CENTER_VERTICAL);
+            pad(right,16,0);
+            stretch(horizontal,left,true);
+            stretch(horizontal,right,true);
+            playerArtwork(left,s);
+            playerInfo(right,s);
+            playerControls(right);
+        } else {
+            playerArtwork(body,s);
+            playerInfo(body,s);
+            playerControls(body);
+        }
     }
     void playerArtwork(LinearLayout body,Library.Song s) {
         boolean bars=getPreferences(0).getBoolean("spectrum",false);
@@ -837,6 +854,9 @@ public class Home extends Activity {
             visual.animate().translationX(0).alpha(1).setDuration(230).start();
             artworkSlide=0;
         }
+        updateTrack(s);
+    }
+    void playerInfo(LinearLayout body,Library.Song s) {
         playerTitle=label("",25,WHITE); bold(playerTitle); single(playerTitle); marquee(playerTitle); body.addView(playerTitle);
         LinearLayout subtitleRow=box(true);
         subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -850,7 +870,6 @@ public class Home extends Activity {
         playerAlbum.setVisibility(unknownAlbum?View.GONE:View.VISIBLE);
         playerArtist.setOnClickListener(v->{ full=false; openDetail(s.artist,"アーティスト",s.artist); });
         playerAlbum.setOnClickListener(v->{ full=false; openDetail(s.album,"アルバム",s.albumKey()); });
-        updateTrack(s);
     }
     private void cancelPlayerCover() {
         if(playerCoverWork!=null) {
