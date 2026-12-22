@@ -175,6 +175,56 @@ public class Home extends Activity {
         b.setMinimumHeight(dp(48)); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         b.setOnClickListener(v->click.run()); return b;
     }
+    ImageButton icon(android.graphics.drawable.Drawable drawable,String name,Runnable click) {
+        ImageButton b=new ImageButton(this);
+        b.setImageDrawable(drawable); b.setColorFilter(WHITE); b.setContentDescription(name);
+        b.setBackground(null); pad(b,10,8);
+        b.setMinimumHeight(dp(48)); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setOnClickListener(v->click.run()); return b;
+    }
+    private android.graphics.drawable.Drawable playIcon() {
+        int size=dp(24);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
+        Canvas canvas=new Canvas(bitmap);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
+        Path path=new Path();
+        path.moveTo(dp(4),dp(3));
+        path.lineTo(size-dp(5),size/2f);
+        path.lineTo(dp(4),size-dp(3));
+        path.close();
+        canvas.drawPath(path,paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
+    }
+    private android.graphics.drawable.Drawable pauseIcon() {
+        int size=dp(24);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
+        Canvas canvas=new Canvas(bitmap);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
+        float bar=dp(7),gap=dp(4);
+        canvas.drawRect((size-gap)/2-bar,dp(2),(size-gap)/2,size-dp(2),paint);
+        canvas.drawRect((size+gap)/2,dp(2),(size+gap)/2+bar,size-dp(2),paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
+    }
+    private android.graphics.drawable.Drawable fastForwardIcon() {
+        int size=dp(24);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
+        Canvas canvas=new Canvas(bitmap);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
+        Path path=new Path();
+        float mid=size/2f;
+        path.moveTo(dp(2),dp(2)); path.lineTo(mid,mid); path.lineTo(dp(2),size-dp(2)); path.close();
+        canvas.drawPath(path,paint);
+        path.reset();
+        path.moveTo(mid,dp(2)); path.lineTo(size-dp(2),mid); path.lineTo(mid,size-dp(2)); path.close();
+        canvas.drawPath(path,paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
+    }
     private void unbindScreen() {
         main.removeCallbacks(tick);
         cancelPlayerCover();
@@ -293,11 +343,11 @@ public class Home extends Activity {
             statusBar.setContentDescription("再生画面、"+stripFeaturing(song.title)+"、"+song.artist);
         }
         if(song!=null) {
-            playButton=icon(active?R.drawable.transport_pause:R.drawable.transport_play,
+            playButton=icon(active?pauseIcon():playIcon(),
                     active?"一時停止":"再生",service::toggle);
             pad(playButton,4,5);
             statusBar.addView(playButton,dp(48),height);
-            if(deep()) statusBar.addView(icon(android.R.drawable.ic_media_ff,"10秒早送り",()->service.seek(Math.min(service.duration(),service.position()+10000))),dp(44),height);
+            if(deep()) statusBar.addView(icon(fastForwardIcon(),"10秒早送り",()->service.seek(Math.min(service.duration(),service.position()+10000))),dp(44),height);
         }
         statusBar.setClickable(song!=null); statusBar.setFocusable(song!=null);
         if(song==null) statusBar.setContentDescription("再生停止");
@@ -569,7 +619,10 @@ public class Home extends Activity {
                 content.performClick();
             return false;
         });
-        list.setOnItemClickListener((a,b,i,id)->rows.get(i).click.run());
+        list.setOnItemClickListener((a,b,i,id)->{
+            int pos=i-list.getHeaderViewsCount();
+            if(pos>=0 && pos<rows.size()) rows.get(pos).click.run();
+        });
         mountList(list);
     }
     final Map<String,int[]> positions=new LinkedHashMap<String,int[]>(32,.75f,true) {
@@ -947,7 +1000,7 @@ public class Home extends Activity {
     private void updatePlaying(boolean playing) {
         if(displayedPlaying==playing || playButton==null) return;
         displayedPlaying=playing;
-        playButton.setImageResource(playing?R.drawable.transport_pause:R.drawable.transport_play);
+        playButton.setImageDrawable(playing?pauseIcon():playIcon());
         playButton.setContentDescription(playing?"一時停止":"再生");
     }
     void playerControls(LinearLayout body) {
