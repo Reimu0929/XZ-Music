@@ -1053,6 +1053,14 @@ public class Home extends Activity {
                 if(root!=null && (full || deep() || searchTab)) {
                     trackingBackSwipe=true;
                 }
+                if(showingQueue && queuePanel!=null) {
+                    int[] loc=new int[2];
+                    queuePanel.getLocationOnScreen(loc);
+                    float x=event.getRawX(), y=event.getRawY();
+                    if(x>=loc[0] && x<loc[0]+queuePanel.getWidth() && y>=loc[1] && y<loc[1]+queuePanel.getHeight()) {
+                        trackingBackSwipe=false;
+                    }
+                }
                 break;
             case MotionEvent.ACTION_MOVE:
                 if(backSwipeHandled) return true;
