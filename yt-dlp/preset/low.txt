@@ -1,0 +1,15 @@
+#--cookies-from-browser chrome
+--cookies cookies.txt
+--x
+--audio-quality 128K
+--postprocessor-args "ExtractAudio:-ar 44100"
+--audio-format aac
+--encoding utf-8
+#--a download.txt
+-N 4
+-R 3
+--retry-sleep 3
+--embed-metadata
+--no-mtime
+--ignore-errors
+-o downloads/trickcal/%(title)s.%(ext)s

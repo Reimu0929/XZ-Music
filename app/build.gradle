@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' version '9.2.0' }
+
+Properties localProperties = new Properties()
+File localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProperties.load(it) }
+}
+
+android {
+    namespace 'jp.xz.music'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'jp.xz.music'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile file(localProperties['keystore.file'])
+            storePassword localProperties['keystore.password']
+            keyAlias localProperties['keystore.key.alias']
+            keyPassword localProperties['keystore.key.password']
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    lint {
+        // This player is sideloaded on Xperia devices and reads shared Music paths directly.
+        warning.add('ExpiredTargetSdkVersion')
+    }
+}

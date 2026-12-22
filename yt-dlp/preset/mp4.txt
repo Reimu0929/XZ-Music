@@ -1,0 +1,17 @@
+#--cookies-from-browser chrome
+--cookies cookies.txt
+-f bv*[height<=1080]+ba[ext=m4a]/bv*[height<=1080]+ba/b
+--audio-quality 320K
+--postprocessor-args "ExtractAudio:-ar 48000"
+--merge-output-format mp4
+--audio-quality 0
+--encoding utf-8
+-a download.txt
+-N 4
+-R 3
+--retry-sleep 3
+--embed-metadata
+--embed-thumbnail
+--no-mtime
+--ignore-errors
+-o downloads/trickcal/%(title)s.%(ext)s
