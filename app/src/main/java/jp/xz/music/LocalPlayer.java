@@ -6,7 +6,6 @@ import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import android.util.Log;
 import java.io.*;
 import java.util.concurrent.*;
 
@@ -98,13 +97,6 @@ final class LocalPlayer {
         } catch (IOException | RuntimeException e) {
             if (!released) listener.error(this, e instanceof SecurityException);
         }
-    }
-
-    void trace(String path, long request, long focusMs, long eqMs, long startMs) {
-        // For warm transitions file/setup/prepare happened before the request. No track names or paths.
-        Log.d("XZPlayback", "route=" + path + " requestToStartMs=" + (SystemClock.elapsedRealtime() - request)
-                + " focusMs=" + focusMs + " fileMs=" + fileMs + " mainWaitMs=" + mainWaitMs + " setupMs=" + setupMs
-                + " prepareMs=" + prepareMs + " eqMs=" + eqMs + " startMs=" + startMs);
     }
 
     void release() {

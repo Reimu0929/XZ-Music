@@ -2,13 +2,11 @@ package jp.xz.music;
 
 import android.app.*;
 import android.content.*;
-import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.media.*;
 import android.media.audiofx.Equalizer;
 import android.media.session.*;
 import android.os.*;
-import android.util.Log;
 import android.widget.Toast;
 import java.util.*;
 
@@ -46,7 +44,7 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
     private PlaybackStore store;
     private SharedPreferences prefs, eqPrefs;
     private SharedPreferences.Editor pendingBands;
-    private boolean orderDirty, destroyed, restoring, debug, serviceStarted, untouchedRestore;
+    private boolean orderDirty, destroyed, restoring, serviceStarted, untouchedRestore;
     private int orderVersion;
     private int parkedPosition, knownDuration, failures;
     private LocalPlayer active, standby;
@@ -82,7 +80,6 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
     private void applyLoop() {
         try {
             active.media.setLooping(loops());
-            if (debug) Log.d("XZPlayback", "nativeLoop=" + loops());
         } catch (IllegalStateException unsupported) {
             // A late completion is handled by complete() without reopening the file.
         }
@@ -146,7 +143,6 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
     };
     @Override public void onCreate() {
         super.onCreate();
-        debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         prefs = getSharedPreferences("playback", MODE_PRIVATE);
         eqPrefs = getSharedPreferences("eq", MODE_PRIVATE);
         shuffle = prefs.getBoolean("shuffle", false);
@@ -171,7 +167,6 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
             public void onStop() { finishQueue(); }
             @Override public boolean onMediaButtonEvent(android.content.Intent mediaButtonIntent) {
                 android.view.KeyEvent event = mediaButtonIntent.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT);
-                if (event != null && debug) Log.d("XZPlayback", "mediaButton key=" + event.getKeyCode() + " action=" + event.getAction());
                 if (event != null && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                     int key = event.getKeyCode();
                     if (key == android.view.KeyEvent.KEYCODE_HEADSETHOOK) {
@@ -421,9 +416,7 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
         } finally {
             // Start a prepared replacement before releasing the old decoder.
             if (old != null) {
-                long begin = SystemClock.elapsedRealtime();
                 old.release();
-                if (debug) Log.d("XZPlayback", "previousReleaseMs=" + (SystemClock.elapsedRealtime() - begin));
             }
         }
     }
@@ -487,8 +480,6 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
             error(active, false);
             return false;
         }
-        if (debug) active.trace(route, requestedAt, focusMs, beforeStart - begin,
-                SystemClock.elapsedRealtime() - beforeStart);
         played.set(active.entry.order);
         startedTrack = active.entry;
         started = true;
@@ -524,7 +515,6 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
         boolean canSkip = !storageUnavailable && autoAdvance && wantPlay && focusHeld && !loops()
                 && ++failures < Math.min(MAX_CONSECUTIVE_ERRORS, queue.size())
                 && (index + 1 < queue.size() || repeat == 2);
-        if (debug) Log.d("XZPlayback", "sourceFailed skip=" + canSkip);
         releasePlayer();
         parkedPosition = knownDuration = 0;
         if (canSkip) {
