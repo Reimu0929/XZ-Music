@@ -649,11 +649,29 @@ public class Home extends Activity {
             SeekBar slider=new SeekBar(this);
             slider.setMax(100);
             slider.setProgress(Math.round((current-.35f)/.60f*100));
+            FrameLayout sliderFrame=new FrameLayout(this);
+            sliderFrame.addView(slider,new FrameLayout.LayoutParams(-1,-1));
+            View marker=new View(this);
+            marker.setBackgroundColor(MUTED);
+            int markerWidth=dp(2);
+            int markerHeight=dp(28);
+            FrameLayout.LayoutParams markerParams=new FrameLayout.LayoutParams(markerWidth,markerHeight,Gravity.CENTER_VERTICAL|Gravity.LEFT);
+            sliderFrame.addView(marker,markerParams);
+            sliderFrame.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+                int frameWidth=right-left;
+                markerParams.leftMargin=Math.round(frameWidth*0.62f);
+                marker.setLayoutParams(markerParams);
+            });
             row.addView(value,dp(64),dp(36));
-            stretch(row,slider,true);
+            stretch(row,sliderFrame,true);
             slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
                 public void onProgressChanged(SeekBar b,int p,boolean user){
                     float v=.35f+.60f*p/100f;
+                    if(user && Math.abs(v-0.72f)<=0.03f){
+                        p=Math.round((0.72f-.35f)/.60f*100);
+                        b.setProgress(p);
+                        v=0.72f;
+                    }
                     value.setText(String.format(Locale.getDefault(),"%.2f",v));
                 }
                 public void onStartTrackingTouch(SeekBar b){}
