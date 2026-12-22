@@ -784,10 +784,12 @@ public class Home extends Activity {
             playerArtwork(left,s);
             playerInfo(right,s);
             playerControls(right);
+            updateTrack(s);
         } else {
             playerArtwork(body,s);
             playerInfo(body,s);
             playerControls(body);
+            updateTrack(s);
         }
     }
     void playerArtwork(LinearLayout body,Library.Song s) {
@@ -854,7 +856,6 @@ public class Home extends Activity {
             visual.animate().translationX(0).alpha(1).setDuration(230).start();
             artworkSlide=0;
         }
-        updateTrack(s);
     }
     void playerInfo(LinearLayout body,Library.Song s) {
         playerTitle=label("",25,WHITE); bold(playerTitle); single(playerTitle); marquee(playerTitle); body.addView(playerTitle);
