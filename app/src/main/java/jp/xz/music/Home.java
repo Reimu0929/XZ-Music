@@ -140,6 +140,14 @@ public class Home extends Activity {
     }
     void bold(TextView t) { t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); }
     void single(TextView t) { t.setSingleLine(); t.setEllipsize(TextUtils.TruncateAt.END); }
+    void marquee(TextView t) {
+        t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        t.setMarqueeRepeatLimit(Integer.MAX_VALUE);
+        t.setHorizontallyScrolling(true);
+        t.setFocusable(true);
+        t.setFocusableInTouchMode(true);
+        t.setSelected(true);
+    }
     TextView action(String s,Runnable fn) {
         TextView t=label(s,16,PINK); t.setGravity(Gravity.CENTER); pad(t,10,4); t.setMinHeight(dp(46)); t.setOnClickListener(v -> fn.run()); return t;
     }
@@ -266,7 +274,7 @@ public class Home extends Activity {
             statusBar.addView(miniCover,dp(36),dp(36));
             LinearLayout words=box(false); pad(words,5,0);
             TextView title=label(song.title,14,WHITE), artist=label(song.artist,11,MUTED);
-            single(title); single(artist); words.addView(title,-1,-2); words.addView(artist,-1,-2);
+            single(title); single(artist); marquee(title); marquee(artist); words.addView(title,-1,-2); words.addView(artist,-1,-2);
             stretch(statusBar,words,true);
             statusBar.setContentDescription("再生画面、"+song.title+"、"+song.artist);
         }
@@ -824,12 +832,12 @@ public class Home extends Activity {
             visual.animate().translationX(0).alpha(1).setDuration(230).start();
             artworkSlide=0;
         }
-        playerTitle=label("",25,WHITE); bold(playerTitle); single(playerTitle); body.addView(playerTitle);
+        playerTitle=label("",25,WHITE); bold(playerTitle); single(playerTitle); marquee(playerTitle); body.addView(playerTitle);
         LinearLayout subtitleRow=box(true);
         subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
-        playerArtist=label("",17,MUTED); single(playerArtist);
+        playerArtist=label("",17,MUTED); single(playerArtist); marquee(playerArtist);
         TextView dot=label(" · ",17,MUTED);
-        playerAlbum=label("",17,MUTED); single(playerAlbum);
+        playerAlbum=label("",17,MUTED); single(playerAlbum); marquee(playerAlbum);
         subtitleRow.addView(playerArtist); subtitleRow.addView(dot); subtitleRow.addView(playerAlbum);
         body.addView(subtitleRow);
         playerArtist.setOnClickListener(v->{ full=false; openDetail(s.artist,"アーティスト",s.artist); });
