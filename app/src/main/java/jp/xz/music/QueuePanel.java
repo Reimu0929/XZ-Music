@@ -81,6 +81,8 @@ final class QueuePanel extends LinearLayout {
         LinearLayout now = home.box(true);
         home.pad(now, 12, 10);
         now.setBackground(home.shape(Home.PANEL, 12));
+        now.setClickable(true);
+        now.setOnClickListener(v -> { home.full = true; home.screen(); });
         now.addView(measureOnly ? new View(home) : home.cover(current, 72), home.dp(72), home.dp(72));
         LinearLayout words = home.box(false);
         words.setPadding(home.dp(12), 0, 0, 0);

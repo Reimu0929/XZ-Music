@@ -71,6 +71,18 @@ GitHubでは「Actions」タブの「Android build」が `main` へのプッシ�
 
 Android Studioでこのフォルダーを開き、appをビルドします。SDK Platform 37.0、Build Tools 36.0.0、Gradle Wrapper 9.4.1を使用します。アプリの最小APIは24、対象APIは28です。Xperiaへの直接インストールを想定し、Google Playの対象APIに関するLint検査は警告として表示します。
 
+初回ビルド前にプロジェクト直下に `local.properties` を作成し、SDKのパスと署名キー情報を記述してください。`local.properties` は `.gitignore` に含まれており、リポジトリにコミットされません。キーストアは `app/keystore/` に配置し、このディレクトリも Git 管理外です。
+
+```properties
+sdk.dir=C\:\\Users\\<ユーザー名>\\AppData\\Local\\Android\\Sdk
+keystore.file=keystore/xz-music.keystore
+keystore.password=<キーストアパスワード>
+keystore.key.alias=<エイリアス>
+keystore.key.password=<キーパスワード>
+```
+
+`keystore.file` は `app/build.gradle` からの相対パスです。パスワードやエイリアスを含む `local.properties` は他人と共有しないでください。
+
 WindowsのPowerShellからもビルドと転送ツールのテストを実行できます。
 
 ~~~powershell

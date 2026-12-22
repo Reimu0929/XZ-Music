@@ -34,7 +34,7 @@ public class Home extends Activity {
     ImageView playerCover, miniCover;
     boolean waitingForArt;
     private Covers.Request playerCoverWork;
-    TextView playerTitle, playerSubtitle;
+    TextView playerTitle, playerArtist, playerAlbum;
     Library.Song displayedSong;
     int displayedSession;
     boolean displayedPlaying, displayedShuffle;
@@ -172,7 +172,7 @@ public class Home extends Activity {
         timeline=null;
         playerCover=miniCover=null;
         waitingForArt=false;
-        elapsed=playerTitle=playerSubtitle=null;
+        elapsed=playerTitle=playerArtist=playerAlbum=null;
         playButton=shuffleButton=null;
         displayedSong=null;
     }
@@ -642,6 +642,15 @@ public class Home extends Activity {
                         screen();
                     }).show();
         });
+        settings.put("ビジュアライザーの減衰",()->{
+            Spectrum.Decay[] modes=Spectrum.Decay.values();
+            String[] labels={"High (速く落ちる)","Mid (標準)","Low (ゆっくり落ちる)"};
+            new AlertDialog.Builder(this).setTitle("ビジュアライザーの減衰")
+                    .setItems(labels,(d,i)->{
+                        getPreferences(0).edit().putString("spectrumDecay",modes[i].name()).apply();
+                        screen();
+                    }).show();
+        });
         if(!full && !searchTab) {
             settings.put("並べ替え",()->{
                 if(page.equals("ライブラリ")) reorderCategories();
@@ -762,7 +771,8 @@ public class Home extends Activity {
             int session=service.sessionId();
             if(session!=spectrumSession) pausedSpectrum=null;
             spectrumSession=session;
-            spectrum=new Spectrum(this,getPreferences(0).getInt("fps",10));
+            Spectrum.Decay decay=Spectrum.Decay.valueOf(getPreferences(0).getString("spectrumDecay","MID"));
+            spectrum=new Spectrum(this,getPreferences(0).getInt("fps",10),decay);
             spectrum.restorePeaks(pausedSpectrum,!playing);
             panel.addView(spectrum,-1,-1);
             if(visible && playing && session>0 && !spectrum.start(session)) {
@@ -779,7 +789,15 @@ public class Home extends Activity {
             artworkSlide=0;
         }
         playerTitle=label("",25,WHITE); bold(playerTitle); single(playerTitle); body.addView(playerTitle);
-        playerSubtitle=label("",17,MUTED); single(playerSubtitle); body.addView(playerSubtitle);
+        LinearLayout subtitleRow=box(true);
+        subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        playerArtist=label("",17,MUTED); single(playerArtist);
+        TextView dot=label(" · ",17,MUTED);
+        playerAlbum=label("",17,MUTED); single(playerAlbum);
+        subtitleRow.addView(playerArtist); subtitleRow.addView(dot); subtitleRow.addView(playerAlbum);
+        body.addView(subtitleRow);
+        playerArtist.setOnClickListener(v->{ full=false; openDetail(s.artist,"アーティスト",s.artist); });
+        playerAlbum.setOnClickListener(v->{ full=false; openDetail(s.album,"アルバム",s.albumKey()); });
         updateTrack(s);
     }
     private void cancelPlayerCover() {
@@ -792,7 +810,8 @@ public class Home extends Activity {
         cancelPlayerCover();
         displayedSong=s;
         playerTitle.setText(s.title);
-        playerSubtitle.setText(s.artist+" · "+s.album);
+        playerArtist.setText(s.artist);
+        playerAlbum.setText(s.album);
         if(playerCover!=null) playerCover.setImageResource(R.drawable.note);
         root.setBackgroundColor(BG);
         waitingForArt=service.preparing();
@@ -988,9 +1007,7 @@ public class Home extends Activity {
                 backSwipeY=event.getRawY();
                 trackingBackSwipe=false;
                 if(root!=null && (full || deep() || searchTab)) {
-                    int[] location=new int[2];
-                    root.getLocationOnScreen(location);
-                    trackingBackSwipe=backSwipeY>=location[1] && backSwipeY<=location[1]+dp(full?56:48);
+                    trackingBackSwipe=true;
                 }
                 break;
             case MotionEvent.ACTION_MOVE:

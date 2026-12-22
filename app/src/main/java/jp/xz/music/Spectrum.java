@@ -26,11 +26,20 @@ final class Spectrum extends View implements Runnable {
     private static int sharedCaptureSize;
     private static boolean sharedEnabled;
 
-    Spectrum(Context context,int fps) {
+    enum Decay { HIGH, MID, LOW }
+
+    Spectrum(Context context,int fps,Decay decay) {
         super(context);
         idleBarHeight=2*getResources().getDisplayMetrics().density;
         interval=Math.round(1000f/Math.max(1,fps));
-        peakDecay=(float)Math.pow(.72,interval/100.0);
+        double decayFactor;
+        switch(decay) {
+            case HIGH: decayFactor=.45; break;
+            case LOW:  decayFactor=.88; break;
+            case MID:
+            default:   decayFactor=.72; break;
+        }
+        peakDecay=(float)Math.pow(decayFactor,interval/100.0);
         referenceDecay=Math.pow(.5,interval/1500.0);
         paint.setColor(Home.PINK);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);    }
