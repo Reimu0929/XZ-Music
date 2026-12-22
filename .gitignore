@@ -21,3 +21,23 @@ Thumbs.db
 *.keystore
 *.jks
 app/keystore/
+
+# Build outputs and caches
+*.class
+*.dex
+*.apk
+*.ap_
+*.aab
+*.zip
+work/
+private-backups/
+
+# Python cache
+tools/__pycache__/
+*.pyc
+
+# External tool binaries (download separately)
+yt-dlp.EX/
+yt-dlp/*.exe
+yt-dlp/cookies.txt
+yt-dlp/downoad.txt
