@@ -53,6 +53,9 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
     private boolean linked, autoAdvance, initialSeek, seeking, focusHeld, ducked, started;
     private int pendingSeek = -1;
     private long requestedAt, focusMs;
+    private long lastHookTime;
+    private int hookCount;
+    private final Runnable hookAction = this::runHookAction;
     private String route;
     private MediaSession session;
     private AudioManager audio;
@@ -169,6 +172,24 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
             @Override public boolean onMediaButtonEvent(android.content.Intent mediaButtonIntent) {
                 android.view.KeyEvent event = mediaButtonIntent.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT);
                 if (event != null && debug) Log.d("XZPlayback", "mediaButton key=" + event.getKeyCode() + " action=" + event.getAction());
+                if (event != null && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                    int key = event.getKeyCode();
+                    if (key == android.view.KeyEvent.KEYCODE_HEADSETHOOK) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (now - lastHookTime > 500) hookCount = 0;
+                        hookCount++;
+                        lastHookTime = now;
+                        main.removeCallbacks(hookAction);
+                        main.postDelayed(hookAction, 500);
+                        return true;
+                    }
+                    if (key == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                        toggle();
+                        return true;
+                    }
+                    if (key == android.view.KeyEvent.KEYCODE_MEDIA_NEXT) { step(1); return true; }
+                    if (key == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) { step(-1); return true; }
+                }
                 return super.onMediaButtonEvent(mediaButtonIntent);
             }
         });
@@ -533,6 +554,12 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
     }
 
     void toggle() { if (wantPlay || playing()) pause(); else resume(); }
+    private void runHookAction() {
+        if (hookCount == 1) toggle();
+        else if (hookCount == 2) step(1);
+        else if (hookCount >= 3) step(-1);
+        hookCount = 0;
+    }
     void resume() {
         if (current() == null || wantPlay) return;
         if (active == null) {
