@@ -35,8 +35,8 @@ final class Spectrum extends View implements Runnable {
         peakDecay=(float)Math.pow(decayFactor,interval/100.0);
         referenceDecay=Math.pow(.5,interval/1500.0);
         paint.setColor(Home.PINK);
-        peakPaint.setColor(Home.PINK);
-        peakPaint.setAlpha(128);
+        peakPaint.setColor(Home.WHITE);
+        peakPaint.setAlpha(200);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
@@ -133,7 +133,7 @@ final class Spectrum extends View implements Runnable {
     protected void onDraw(Canvas canvas) {
         float step = (float)getWidth()/peaks.length;
         float barWidth = step*.75f;
-        float peakHeight = Math.max(idleBarHeight, dp(2));
+        float peakHeight = Math.max(idleBarHeight, dp(4));
         for (int i=0; i<peaks.length; i++) {
             float height=Math.max(paused?idleBarHeight:0,peaks[i]*getHeight());
             float left=i*step;

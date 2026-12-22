@@ -147,7 +147,13 @@ public class Home extends Activity {
         t.setHorizontallyScrolling(true);
         t.setFocusable(true);
         t.setFocusableInTouchMode(true);
-        t.setSelected(true);
+        t.postDelayed(()->{ if(t.isAttachedToWindow()) t.setSelected(true); },1200);
+    }
+    private String stripFeaturing(String title) {
+        if(title==null) return "";
+        return title.replaceAll("(?i)\\s*\\(feat\\.[^)]*\\)","")
+                    .replaceAll("(?i)\\s*feat\\..*","")
+                    .trim();
     }
     private boolean isUnknownAlbum(String album) {
         if(album==null || album.isEmpty()) return true;
@@ -165,7 +171,7 @@ public class Home extends Activity {
     ImageButton icon(int drawable,String name,Runnable click) {
         ImageButton b=new ImageButton(this);
         b.setImageResource(drawable); b.setColorFilter(WHITE); b.setContentDescription(name);
-        b.setBackgroundColor(0); pad(b,10,8);
+        b.setBackground(null); pad(b,10,8);
         b.setMinimumHeight(dp(48)); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         b.setOnClickListener(v->click.run()); return b;
     }
@@ -191,6 +197,8 @@ public class Home extends Activity {
         displayedSong=null;
     }
     void screen() {
+        backSwipeHandled=false;
+        trackingBackSwipe=false;
         unbindScreen();
         if(!keepPositions) positions.clear();
         keepPositions=false;
@@ -265,7 +273,7 @@ public class Home extends Activity {
         int height=dp(50);
         Runnable home=()->{page="ライブラリ"; searchTab=false; screen();};
         if(deep()) tabs.addView(icon(R.drawable.tab_library,"ライブラリ",home),dp(48),height);
-        else tabs.addView(tab("ライブラリ",R.drawable.tab_library,!searchTab,home),new LinearLayout.LayoutParams(0,height,1));
+        else tabs.addView(tab("ライブラリ",R.drawable.tab_library,!searchTab,home),new LinearLayout.LayoutParams(0,height,0.6f));
         LinearLayout statusBar=box(true);
         pad(statusBar,4,0);
         statusBar.setBackgroundResource(R.drawable.library_row);
@@ -279,10 +287,10 @@ public class Home extends Activity {
             miniCover=cover(waitingForArt ? null : song,36);
             statusBar.addView(miniCover,dp(36),dp(36));
             LinearLayout words=box(false); pad(words,5,0);
-            TextView title=label(song.title,14,WHITE), artist=label(song.artist,11,MUTED);
+            TextView title=label(stripFeaturing(song.title),14,WHITE), artist=label(song.artist,11,MUTED);
             single(title); single(artist); marquee(title); marquee(artist); words.addView(title,-1,-2); words.addView(artist,-1,-2);
             stretch(statusBar,words,true);
-            statusBar.setContentDescription("再生画面、"+song.title+"、"+song.artist);
+            statusBar.setContentDescription("再生画面、"+stripFeaturing(song.title)+"、"+song.artist);
         }
         if(song!=null) {
             playButton=icon(active?R.drawable.transport_pause:R.drawable.transport_play,
@@ -297,7 +305,7 @@ public class Home extends Activity {
         tabs.addView(statusBar,new LinearLayout.LayoutParams(0,height,2));
         if(!deep()) tabs.addView(tab("検索",R.drawable.tab_search,searchTab,()->{
             searchTab=true; page="ライブラリ"; screen();
-        }),new LinearLayout.LayoutParams(0,height,1));
+        }),new LinearLayout.LayoutParams(0,height,0.6f));
     }
     ImageView cover(Library.Song s,int size) {
         ImageView image=new ImageView(this);
@@ -397,13 +405,14 @@ public class Home extends Activity {
     void play(List<Library.Song> songs,int i) { if(service!=null) service.play(songs,i); }
     void tracks(List<Library.Song> original) {
         List<Library.Song> songs=ordered(original,s->s.title);
+        View shuffle=null;
         if(!songs.isEmpty() && (page.equals("曲") || (page.equals("詳細") && detailKind.equals("プレイリスト")))) {
-            content.addView(action("シャッフル再生",()->{if(service!=null) service.playShuffled(songs);}));
+            shuffle=action("シャッフル再生",()->{if(service!=null) service.playShuffled(songs);});
         }
         show(rows(songs.size(),i->{
             Library.Song s=songs.get(i);
             return new Row(s.title,s.artist+" · "+s.album,s,()->play(songs,i));
-        }),page.equals("詳細") ? "このリストに曲はありません。" : status);
+        }),page.equals("詳細") ? "このリストに曲はありません。" : status,shuffle);
     }
     void search() {
         EditText field=new EditText(this); field.setSingleLine(); field.setHint("曲・アーティスト・アルバム"); field.setText(query);
@@ -484,44 +493,49 @@ public class Home extends Activity {
         if(tile) cell.addView(words,-1,-2); else stretch(cell,words,true);
         return cell;
     }
-    void bindCell(LinearLayout cell,Row row,boolean tile) {
+    void bindCell(LinearLayout cell,Row row,boolean tile) { bindCell(cell,row,tile,0); }
+    void bindCell(LinearLayout cell,Row row,boolean tile,int tileSize) {
         ImageView art=(ImageView)cell.getChildAt(0);
-        if(row.song!=null) Covers.bind(art,row.song,tile?Math.min(1024,Math.max(320,(getResources().getDisplayMetrics().widthPixels-dp(40))/2)):96);
+        if(row.song!=null) Covers.bind(art,row.song,tile?(tileSize>0?tileSize:Math.min(1024,Math.max(320,(getResources().getDisplayMetrics().widthPixels-dp(40))/2))):96);
         else { Covers.cancel(art); art.setImageResource(R.drawable.note); }
         LinearLayout words=(LinearLayout)cell.getChildAt(1);
         ((TextView)words.getChildAt(0)).setText(row.title);
         ((TextView)words.getChildAt(1)).setText(row.sub);
     }
     void showAlbums(List<Row> rows,View header) {
+        boolean landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
+        final int columns=landscape?3:2;
+        final int tileSize=Math.min(1024,Math.max(320,(getResources().getDisplayMetrics().widthPixels-dp(40)-dp(12)*(columns-1))/columns));
         ListView list=new ListView(this);
         list.setDivider(null);
         list.setRecyclerListener(row->{
             LinearLayout pair=(LinearLayout)row;
-            for(int i=0;i<2;i++) {
-                LinearLayout tile=(LinearLayout)pair.getChildAt(i*2);
+            for(int c=0;c<columns;c++) {
+                LinearLayout tile=(LinearLayout)pair.getChildAt(c*2);
                 Covers.cancel((ImageView)tile.getChildAt(0));
             }
         });
         if(header!=null) list.addHeaderView(header,null,false);
         if(rows.isEmpty()) list.addHeaderView(label(status,16,MUTED),null,false);
         list.setAdapter(new BaseAdapter(){
-            public int getCount(){return (rows.size()+1)/2;}
-            public Object getItem(int i){return rows.get(2*i);}
+            public int getCount(){return (rows.size()+columns-1)/columns;}
+            public Object getItem(int i){return rows.get(columns*i);}
             public long getItemId(int i){return i;}
             public View getView(int i,View recycled,ViewGroup parent){
                 LinearLayout pair=(LinearLayout)recycled;
                 if(pair==null){
                     pair=box(true); pair.setGravity(Gravity.TOP);
-                    stretch(pair,cell(true),true);
-                    pair.addView(new View(Home.this),dp(12),1);
-                    stretch(pair,cell(true),true);
+                    for(int c=0;c<columns;c++) {
+                        if(c>0) pair.addView(new View(Home.this),dp(12),1);
+                        stretch(pair,cell(true),true);
+                    }
                 }
-                for(int col=0;col<2;col++){
+                for(int col=0;col<columns;col++){
                     LinearLayout tile=(LinearLayout)pair.getChildAt(col*2);
-                    int pos=i*2+col;
+                    int pos=i*columns+col;
                     tile.setVisibility(pos<rows.size()?View.VISIBLE:View.INVISIBLE);
                     if(pos<rows.size()){
-                        Row row=rows.get(pos); bindCell(tile,row,true);
+                        Row row=rows.get(pos); bindCell(tile,row,true,tileSize);
                         tile.setOnClickListener(v->row.click.run());
                     } else Covers.cancel((ImageView)tile.getChildAt(0));
                 }
@@ -530,9 +544,11 @@ public class Home extends Activity {
         });
         mountList(list);
     }
-    void show(List<Row> rows,String empty) {
+    void show(List<Row> rows,String empty) { show(rows,empty,null); }
+    void show(List<Row> rows,String empty,View header) {
         if(rows.isEmpty()) { TextView msg=label(empty,16,MUTED); pad(msg,4,12); content.addView(msg); return; }
         ListView list=new ListView(this);
+        if(header!=null) list.addHeaderView(header,null,false);
         boolean groups=!searchTab && (page.equals("プレイリスト") || page.equals("アーティスト"));
         list.setRecyclerListener(row->Covers.cancel((ImageView)((LinearLayout)row).getChildAt(0)));
         list.setAdapter(new BaseAdapter(){
@@ -769,9 +785,12 @@ public class Home extends Activity {
             root.addView(action("曲を選ぶ",()->{full=false; searchTab=false; page="曲"; screen();}));
             return;
         }
-        LinearLayout body=box(false); pad(body,22,8); stretch(root,body,false);
-        if(queuePanel!=null) stretch(body,queuePanel,false);
-        else if(getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE) {
+        boolean landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout body=box(false); pad(body,landscape?12:22,landscape?4:8); stretch(root,body,false);
+        if(queuePanel!=null) {
+            if(landscape) body.setPadding(0,0,0,0);
+            stretch(body,queuePanel,false);
+        } else if(landscape) {
             LinearLayout horizontal=box(true);
             stretch(body,horizontal,false);
             LinearLayout left=box(false);
@@ -881,7 +900,7 @@ public class Home extends Activity {
     void updateTrack(Library.Song s) {
         cancelPlayerCover();
         displayedSong=s;
-        playerTitle.setText(s.title);
+        playerTitle.setText(stripFeaturing(s.title));
         playerArtist.setText(s.artist);
         playerAlbum.setText(s.album);
         boolean unknownAlbum=isUnknownAlbum(s.album);
@@ -1082,7 +1101,7 @@ public class Home extends Activity {
                 backSwipeY=event.getRawY();
                 trackingBackSwipe=false;
                 if(root!=null && (full || deep() || searchTab)) {
-                    trackingBackSwipe=true;
+                    trackingBackSwipe=!(page.equals("詳細") && "プレイリスト".equals(detailKind));
                 }
                 if(showingQueue && queuePanel!=null) {
                     int[] loc=new int[2];
