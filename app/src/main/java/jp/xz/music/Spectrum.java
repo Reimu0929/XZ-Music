@@ -8,7 +8,9 @@ import android.view.View;
 
 final class Spectrum extends View implements Runnable {
     private final Paint paint = new Paint();
+    private final Paint peakPaint = new Paint();
     private final float[] peaks = new float[16];
+    private final float[] peakHeights = new float[peaks.length];
     private final int[] ends=new int[peaks.length], power=new int[peaks.length];
     private byte[] fft;
     private boolean paused;
@@ -26,23 +28,17 @@ final class Spectrum extends View implements Runnable {
     private static int sharedCaptureSize;
     private static boolean sharedEnabled;
 
-    enum Decay { HIGH, MID, LOW }
-
-    Spectrum(Context context,int fps,Decay decay) {
+    Spectrum(Context context,int fps,float decayFactor) {
         super(context);
         idleBarHeight=2*getResources().getDisplayMetrics().density;
         interval=Math.round(1000f/Math.max(1,fps));
-        double decayFactor;
-        switch(decay) {
-            case HIGH: decayFactor=.45; break;
-            case LOW:  decayFactor=.88; break;
-            case MID:
-            default:   decayFactor=.72; break;
-        }
         peakDecay=(float)Math.pow(decayFactor,interval/100.0);
         referenceDecay=Math.pow(.5,interval/1500.0);
         paint.setColor(Home.PINK);
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);    }
+        peakPaint.setColor(Home.PINK);
+        peakPaint.setAlpha(128);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
 
     float[] copyPeaks() { return peaks.clone(); }
 
@@ -126,6 +122,8 @@ final class Spectrum extends View implements Runnable {
                 double level=Math.max(0,1+Math.log10(Math.max(0.0001,fraction))/3);
                 peaks[bar] = Math.max(peaks[bar]*peakDecay, (float)level);
                 if(peaks[bar]*getHeight()<1) peaks[bar]=0;
+                // Peak holds the recent maximum and decays slightly slower than the bar.
+                peakHeights[bar] = Math.max(peakHeights[bar]*peakDecay*peakDecay, peaks[bar]);
             }
             invalidate();
             postDelayed(this, interval);
@@ -134,11 +132,24 @@ final class Spectrum extends View implements Runnable {
 
     protected void onDraw(Canvas canvas) {
         float step = (float)getWidth()/peaks.length;
+        float barWidth = step*.75f;
+        float peakHeight = Math.max(idleBarHeight, dp(2));
         for (int i=0; i<peaks.length; i++) {
             float height=Math.max(paused?idleBarHeight:0,peaks[i]*getHeight());
-            canvas.drawRect(i*step, getHeight()-height, (i+.75f)*step, getHeight(), paint);
+            float left=i*step;
+            float right=left+barWidth;
+            float bottom=getHeight();
+            float top=bottom-height;
+            canvas.drawRect(left, top, right, bottom, paint);
+            // Draw a small peak cap above the current bar.
+            float peak=Math.max(paused?idleBarHeight:0,peakHeights[i]*getHeight());
+            if(peak>height+peakHeight) {
+                canvas.drawRect(left, bottom-peak-peakHeight, right, bottom-peak, peakPaint);
+            }
         }
     }
+
+    private float dp(float n) { return getResources().getDisplayMetrics().density*n; }
 
     // Suspend only the UI updates; the shared effect stays alive.
     void suspend() {
@@ -151,6 +162,7 @@ final class Spectrum extends View implements Runnable {
         detachEffect();
         referencePower=0;
         java.util.Arrays.fill(peaks,0);
+        java.util.Arrays.fill(peakHeights,0);
         invalidate();
     }
     protected void onDetachedFromWindow() { suspend(); super.onDetachedFromWindow(); }

@@ -643,13 +643,31 @@ public class Home extends Activity {
                     }).show();
         });
         settings.put("ビジュアライザーの減衰",()->{
-            Spectrum.Decay[] modes=Spectrum.Decay.values();
-            String[] labels={"High (速く落ちる)","Mid (標準)","Low (ゆっくり落ちる)"};
-            new AlertDialog.Builder(this).setTitle("ビジュアライザーの減衰")
-                    .setItems(labels,(d,i)->{
-                        getPreferences(0).edit().putString("spectrumDecay",modes[i].name()).apply();
+            float current=getPreferences(0).getFloat("spectrumDecayFactor",0.72f);
+            LinearLayout row=box(true); pad(row,22,12);
+            TextView value=label(String.format(Locale.getDefault(),"%.2f",current),18,WHITE);
+            SeekBar slider=new SeekBar(this);
+            slider.setMax(100);
+            slider.setProgress(Math.round((current-.35f)/.60f*100));
+            row.addView(value,dp(64),dp(36));
+            stretch(row,slider,true);
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(SeekBar b,int p,boolean user){
+                    float v=.35f+.60f*p/100f;
+                    value.setText(String.format(Locale.getDefault(),"%.2f",v));
+                }
+                public void onStartTrackingTouch(SeekBar b){}
+                public void onStopTrackingTouch(SeekBar b){}
+            });
+            new AlertDialog.Builder(this).setTitle("ビジュアライザーの減衰 (0.35〜0.95)")
+                    .setView(row)
+                    .setPositiveButton("OK",(d,i)->{
+                        float v=.35f+.60f*slider.getProgress()/100f;
+                        getPreferences(0).edit().putFloat("spectrumDecayFactor",v).apply();
                         screen();
-                    }).show();
+                    })
+                    .setNegativeButton("キャンセル",null)
+                    .show();
         });
         if(!full && !searchTab) {
             settings.put("並べ替え",()->{
@@ -771,8 +789,8 @@ public class Home extends Activity {
             int session=service.sessionId();
             if(session!=spectrumSession) pausedSpectrum=null;
             spectrumSession=session;
-            Spectrum.Decay decay=Spectrum.Decay.valueOf(getPreferences(0).getString("spectrumDecay","MID"));
-            spectrum=new Spectrum(this,getPreferences(0).getInt("fps",10),decay);
+            float decayFactor=getPreferences(0).getFloat("spectrumDecayFactor",0.72f);
+            spectrum=new Spectrum(this,getPreferences(0).getInt("fps",10),decayFactor);
             spectrum.restorePeaks(pausedSpectrum,!playing);
             panel.addView(spectrum,-1,-1);
             if(visible && playing && session>0 && !spectrum.start(session)) {

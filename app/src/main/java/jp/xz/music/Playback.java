@@ -166,6 +166,11 @@ public class Playback extends Service implements AudioManager.OnAudioFocusChange
             public void onSkipToPrevious() { step(-1); }
             public void onSeekTo(long ms) { seek((int)ms); }
             public void onStop() { finishQueue(); }
+            @Override public boolean onMediaButtonEvent(android.content.Intent mediaButtonIntent) {
+                android.view.KeyEvent event = mediaButtonIntent.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT);
+                if (event != null && debug) Log.d("XZPlayback", "mediaButton key=" + event.getKeyCode() + " action=" + event.getAction());
+                return super.onMediaButtonEvent(mediaButtonIntent);
+            }
         });
         session.setSessionActivity(openApp());
         if (Build.VERSION.SDK_INT >= 26) {
