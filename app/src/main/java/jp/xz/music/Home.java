@@ -34,7 +34,7 @@ public class Home extends Activity {
     ImageView playerCover, miniCover;
     boolean waitingForArt;
     private Covers.Request playerCoverWork;
-    TextView playerTitle, playerArtist, playerAlbum;
+    TextView playerTitle, playerArtist, playerAlbum, playerDot;
     Library.Song displayedSong;
     int displayedSession;
     boolean displayedPlaying, displayedShuffle;
@@ -148,6 +148,11 @@ public class Home extends Activity {
         t.setFocusableInTouchMode(true);
         t.setSelected(true);
     }
+    private boolean isUnknownAlbum(String album) {
+        if(album==null || album.isEmpty()) return true;
+        String folded=Library.fold(album);
+        return folded.contains("不明") || folded.contains("unknown album") || folded.contains("<unknown>");
+    }
     TextView action(String s,Runnable fn) {
         TextView t=label(s,16,PINK); t.setGravity(Gravity.CENTER); pad(t,10,4); t.setMinHeight(dp(46)); t.setOnClickListener(v -> fn.run()); return t;
     }
@@ -180,7 +185,7 @@ public class Home extends Activity {
         timeline=null;
         playerCover=miniCover=null;
         waitingForArt=false;
-        elapsed=playerTitle=playerArtist=playerAlbum=null;
+        elapsed=playerTitle=playerArtist=playerAlbum=playerDot=null;
         playButton=shuffleButton=null;
         displayedSong=null;
     }
@@ -836,10 +841,13 @@ public class Home extends Activity {
         LinearLayout subtitleRow=box(true);
         subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
         playerArtist=label("",17,MUTED); single(playerArtist); marquee(playerArtist);
-        TextView dot=label(" · ",17,MUTED);
+        playerDot=label(" · ",17,MUTED);
         playerAlbum=label("",17,MUTED); single(playerAlbum); marquee(playerAlbum);
-        subtitleRow.addView(playerArtist); subtitleRow.addView(dot); subtitleRow.addView(playerAlbum);
+        subtitleRow.addView(playerArtist); subtitleRow.addView(playerDot); subtitleRow.addView(playerAlbum);
         body.addView(subtitleRow);
+        boolean unknownAlbum=isUnknownAlbum(s.album);
+        playerDot.setVisibility(unknownAlbum?View.GONE:View.VISIBLE);
+        playerAlbum.setVisibility(unknownAlbum?View.GONE:View.VISIBLE);
         playerArtist.setOnClickListener(v->{ full=false; openDetail(s.artist,"アーティスト",s.artist); });
         playerAlbum.setOnClickListener(v->{ full=false; openDetail(s.album,"アルバム",s.albumKey()); });
         updateTrack(s);
@@ -856,6 +864,9 @@ public class Home extends Activity {
         playerTitle.setText(s.title);
         playerArtist.setText(s.artist);
         playerAlbum.setText(s.album);
+        boolean unknownAlbum=isUnknownAlbum(s.album);
+        playerAlbum.setVisibility(unknownAlbum?View.GONE:View.VISIBLE);
+        if(playerDot!=null) playerDot.setVisibility(unknownAlbum?View.GONE:View.VISIBLE);
         if(playerCover!=null) playerCover.setImageResource(R.drawable.note);
         root.setBackgroundColor(BG);
         waitingForArt=service.preparing();
