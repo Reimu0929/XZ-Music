@@ -17,8 +17,8 @@ final class Spectrum extends View implements Runnable {
     private final float idleBarHeight;
 
     private final int interval;
-    private final float peakDecay;
-    private final double referenceDecay;
+    private float peakDecay;
+    private double referenceDecay;
     private double referencePower;
 
     // Keep one effect across player screen rebuilds so Visualizer.setEnabled(true)
@@ -152,6 +152,10 @@ final class Spectrum extends View implements Runnable {
     private float dp(float n) { return getResources().getDisplayMetrics().density*n; }
 
     // Suspend only the UI updates; the shared effect stays alive.
+    void setDecayFactor(float factor) {
+        peakDecay=(float)Math.pow(factor,interval/100.0);
+        referenceDecay=Math.pow(.5,interval/1500.0);
+    }
     void suspend() {
         removeCallbacks(this);
     }

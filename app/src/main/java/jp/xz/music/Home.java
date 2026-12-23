@@ -69,6 +69,9 @@ public class Home extends Activity {
             detail=state.getString("detail","");
             detailKey=state.getString("detailKey","");
             detailKind=state.getString("detailKind","");
+            parentDetail=state.getString("parentDetail","");
+            parentDetailKey=state.getString("parentDetailKey","");
+            parentDetailKind=state.getString("parentDetailKind","");
             query=state.getString("query","");
             searchTab=state.getBoolean("searchTab");
             fromSearch=state.getBoolean("fromSearch");
@@ -182,35 +185,59 @@ public class Home extends Activity {
         b.setMinimumHeight(dp(48)); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         b.setOnClickListener(v->click.run()); return b;
     }
+    private void setupSkipOnLongPress(ImageButton b,final int direction){
+        final boolean[] longPressed={false};
+        final Runnable[] repeater=new Runnable[1];
+        b.setOnTouchListener((v,event)->{
+            switch(event.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:
+                    longPressed[0]=false;
+                    main.removeCallbacks(repeater[0]);
+                    repeater[0]=()->{
+                        longPressed[0]=true;
+                        if(service!=null) service.seek(Math.max(0,Math.min(service.duration(),service.position()+direction*10000)));
+                        main.postDelayed(repeater[0],120);
+                    };
+                    main.postDelayed(repeater[0],400);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    main.removeCallbacks(repeater[0]);
+                    break;
+            }
+            return false;
+        });
+        b.setOnClickListener(v->{ if(!longPressed[0]) service.step(direction); });
+    }
     private android.graphics.drawable.Drawable playIcon() {
-        int size=dp(24);
+        int size=dp(18);
         Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
         Canvas canvas=new Canvas(bitmap);
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
         Path path=new Path();
-        path.moveTo(dp(4),dp(3));
-        path.lineTo(size-dp(5),size/2f);
-        path.lineTo(dp(4),size-dp(3));
+        path.moveTo(dp(3),dp(2));
+        path.lineTo(size-dp(4),size/2f);
+        path.lineTo(dp(3),size-dp(2));
         path.close();
         canvas.drawPath(path,paint);
         return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
     }
     private android.graphics.drawable.Drawable pauseIcon() {
-        int size=dp(24);
+        int size=dp(18);
         Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
         Canvas canvas=new Canvas(bitmap);
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
-        float bar=dp(7),gap=dp(4);
+        float bar=dp(5),gap=dp(3);
         canvas.drawRect((size-gap)/2-bar,dp(2),(size-gap)/2,size-dp(2),paint);
         canvas.drawRect((size+gap)/2,dp(2),(size+gap)/2+bar,size-dp(2),paint);
         return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
     }
     private android.graphics.drawable.Drawable fastForwardIcon() {
-        int size=dp(24);
+        int size=dp(18);
         Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         bitmap.setDensity(getResources().getDisplayMetrics().densityDpi);
         Canvas canvas=new Canvas(bitmap);
@@ -218,10 +245,10 @@ public class Home extends Activity {
         paint.setColor(WHITE); paint.setStyle(Paint.Style.FILL);
         Path path=new Path();
         float mid=size/2f;
-        path.moveTo(dp(2),dp(2)); path.lineTo(mid,mid); path.lineTo(dp(2),size-dp(2)); path.close();
+        path.moveTo(dp(1),dp(1)); path.lineTo(mid,mid); path.lineTo(dp(1),size-dp(1)); path.close();
         canvas.drawPath(path,paint);
         path.reset();
-        path.moveTo(mid,dp(2)); path.lineTo(size-dp(2),mid); path.lineTo(mid,size-dp(2)); path.close();
+        path.moveTo(mid,dp(1)); path.lineTo(size-dp(1),mid); path.lineTo(mid,size-dp(1)); path.close();
         canvas.drawPath(path,paint);
         return new android.graphics.drawable.BitmapDrawable(getResources(),bitmap);
     }
@@ -346,8 +373,8 @@ public class Home extends Activity {
             playButton=icon(active?pauseIcon():playIcon(),
                     active?"一時停止":"再生",service::toggle);
             pad(playButton,4,5);
-            statusBar.addView(playButton,dp(48),height);
-            if(deep()) statusBar.addView(icon(fastForwardIcon(),"10秒早送り",()->service.seek(Math.min(service.duration(),service.position()+10000))),dp(44),height);
+            statusBar.addView(playButton,dp(40),height);
+            if(deep()) statusBar.addView(icon(fastForwardIcon(),"10秒早送り",()->service.seek(Math.min(service.duration(),service.position()+10000))),dp(38),height);
         }
         statusBar.setClickable(song!=null); statusBar.setFocusable(song!=null);
         if(song==null) statusBar.setContentDescription("再生停止");
@@ -442,6 +469,7 @@ public class Home extends Activity {
     }
     String parent="ライブラリ";
     boolean fromSearch;
+    String parentDetail="", parentDetailKind="", parentDetailKey="";
     List<Library.Song> detailSongs() {
         if(detailKind.equals("プレイリスト")) return library.playlists.getOrDefault(detailKey,Collections.emptyList());
         return (detailKind.equals("アルバム") ? library.albums : library.artists)
@@ -450,6 +478,7 @@ public class Home extends Activity {
     void openDetail(String name,String kind,String key) {
         fromSearch=searchTab;
         searchTab=false;
+        parentDetail=detail; parentDetailKind=detailKind; parentDetailKey=detailKey;
         parent=page; detail=name; detailKind=kind; detailKey=key; page="詳細"; screen();
     }
     void play(List<Library.Song> songs,int i) { if(service!=null) service.play(songs,i); }
@@ -740,9 +769,10 @@ public class Home extends Activity {
             int markerHeight=dp(28);
             FrameLayout.LayoutParams markerParams=new FrameLayout.LayoutParams(markerWidth,markerHeight,Gravity.CENTER_VERTICAL|Gravity.LEFT);
             sliderFrame.addView(marker,markerParams);
+            final float baselineRatio=(0.72f-.35f)/.60f;
             sliderFrame.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
-                int frameWidth=right-left;
-                markerParams.leftMargin=Math.round(frameWidth*0.62f);
+                int trackWidth=slider.getWidth()-slider.getPaddingLeft()-slider.getPaddingRight();
+                markerParams.leftMargin=slider.getPaddingLeft()+Math.round(trackWidth*baselineRatio);
                 marker.setLayoutParams(markerParams);
             });
             row.addView(value,dp(64),dp(36));
@@ -751,23 +781,22 @@ public class Home extends Activity {
                 public void onProgressChanged(SeekBar b,int p,boolean user){
                     float v=.35f+.60f*p/100f;
                     if(user && Math.abs(v-0.72f)<=0.03f){
-                        p=Math.round((0.72f-.35f)/.60f*100);
+                        p=Math.round(baselineRatio*100);
                         b.setProgress(p);
                         v=0.72f;
                     }
                     value.setText(String.format(Locale.getDefault(),"%.2f",v));
+                    if(user){
+                        getPreferences(0).edit().putFloat("spectrumDecayFactor",v).apply();
+                        if(spectrum!=null) spectrum.setDecayFactor(v);
+                    }
                 }
                 public void onStartTrackingTouch(SeekBar b){}
                 public void onStopTrackingTouch(SeekBar b){}
             });
             new AlertDialog.Builder(this).setTitle("ビジュアライザーの減衰 (0.35〜0.95)")
                     .setView(row)
-                    .setPositiveButton("OK",(d,i)->{
-                        float v=.35f+.60f*slider.getProgress()/100f;
-                        getPreferences(0).edit().putFloat("spectrumDecayFactor",v).apply();
-                        screen();
-                    })
-                    .setNegativeButton("キャンセル",null)
+                    .setPositiveButton("閉じる",null)
                     .show();
         });
         if(!full && !searchTab) {
@@ -1014,10 +1043,14 @@ public class Home extends Activity {
         });
         elapsed=label("",12,MUTED); body.addView(elapsed); tick.run();
         LinearLayout controls=box(true); body.addView(controls);
-        stretch(controls,icon(R.drawable.transport_prev,"前の曲",()->service.step(-1)),true);
-        playButton=icon(displayedPlaying?R.drawable.transport_pause:R.drawable.transport_play,displayedPlaying?"一時停止":"再生",service::toggle);
+        ImageButton prev=icon(R.drawable.transport_prev,"前の曲",()->service.step(-1));
+        setupSkipOnLongPress(prev,-1);
+        stretch(controls,prev,true);
+        playButton=icon(displayedPlaying?pauseIcon():playIcon(),displayedPlaying?"一時停止":"再生",service::toggle);
         stretch(controls,playButton,true);
-        stretch(controls,icon(R.drawable.transport_next,"次の曲",()->service.step(1)),true);
+        ImageButton next=icon(R.drawable.transport_next,"次の曲",()->service.step(1));
+        setupSkipOnLongPress(next,1);
+        stretch(controls,next,true);
         LinearLayout modes=box(true); body.addView(modes);
         ImageButton queue=icon(R.drawable.queue_icon,showingQueue?"キューを閉じる":"キュー",()->{
             showingQueue=!showingQueue;
@@ -1057,6 +1090,9 @@ public class Home extends Activity {
         state.putString("detail",detail);
         state.putString("detailKey",detailKey);
         state.putString("detailKind",detailKind);
+        state.putString("parentDetail",parentDetail);
+        state.putString("parentDetailKey",parentDetailKey);
+        state.putString("parentDetailKind",parentDetailKind);
         state.putString("query",query);
         state.putBoolean("full",full);
         state.putBoolean("searchTab",searchTab);
@@ -1124,7 +1160,20 @@ public class Home extends Activity {
         for(short i=0;i<eq.getNumberOfBands();i++){
             final short band=i; int hz=eq.getCenterFreq(i)/1000;
             TextView label=label(hz+" Hz",14,WHITE); bands.addView(label);
-            SeekBar slider=new SeekBar(this); slider.setMax(limits[1]-limits[0]); slider.setProgress(eq.getBandLevel(i)-limits[0]); bands.addView(slider);
+            FrameLayout sliderFrame=new FrameLayout(this);
+            SeekBar slider=new SeekBar(this); slider.setMax(limits[1]-limits[0]); slider.setProgress(eq.getBandLevel(i)-limits[0]);
+            sliderFrame.addView(slider,new FrameLayout.LayoutParams(-1,-1));
+            View marker=new View(this);
+            marker.setBackgroundColor(MUTED);
+            FrameLayout.LayoutParams markerParams=new FrameLayout.LayoutParams(dp(2),dp(28),Gravity.CENTER_VERTICAL|Gravity.LEFT);
+            float zeroRatio=(0f-limits[0])/(float)(limits[1]-limits[0]);
+            sliderFrame.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+                int trackWidth=slider.getWidth()-slider.getPaddingLeft()-slider.getPaddingRight();
+                markerParams.leftMargin=slider.getPaddingLeft()+Math.round(trackWidth*zeroRatio);
+                marker.setLayoutParams(markerParams);
+            });
+            sliderFrame.addView(marker,markerParams);
+            bands.addView(sliderFrame);
             slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
                 public void onProgressChanged(SeekBar b,int p,boolean user) {
                     if(user && owner.eq==eq) { owner.band(band,(short)(limits[0]+p)); label.setText(hz+" Hz　"+((limits[0]+p)/100f)+" dB"); }
@@ -1141,7 +1190,10 @@ public class Home extends Activity {
         if(showingQueue) showingQueue=false;
         else if(full) { full=false; keepPositions=true; }
         else if(searchTab) searchTab=false;
-        else if(page.equals("詳細")) { page=parent; searchTab=fromSearch; fromSearch=false; }
+        else if(page.equals("詳細")) {
+            if("詳細".equals(parent)) { detail=parentDetail; detailKind=parentDetailKind; detailKey=parentDetailKey; }
+            page=parent; searchTab=fromSearch; fromSearch=false;
+        }
         else if(!page.equals("ライブラリ")) page="ライブラリ";
         else { super.onBackPressed(); return; }
         screen();
@@ -1153,8 +1205,8 @@ public class Home extends Activity {
                 backSwipeX=event.getRawX();
                 backSwipeY=event.getRawY();
                 trackingBackSwipe=false;
-                if(root!=null && (full || deep() || searchTab)) {
-                    trackingBackSwipe=!(page.equals("詳細") && "プレイリスト".equals(detailKind));
+                if(root!=null && full) {
+                    trackingBackSwipe=true;
                 }
                 if(showingQueue && queuePanel!=null) {
                     int[] loc=new int[2];
